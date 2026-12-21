@@ -319,11 +319,15 @@
     let hi = rows.findIndex(r => r.some(isName));
     let iN = 0, iK = 1;
     if (hi >= 0){ iN = rows[hi].findIndex(isName); iK = rows[hi].findIndex(isKm); }
+    // Si la columna es de solo ida ("Km ida"), se multiplica por 2.
+    const kmHead = hi >= 0 && iK >= 0 ? String(rows[hi][iK]) : "";
+    const factor = /\bida\b/i.test(kmHead) && !/vuelta/i.test(kmHead) ? 2 : 1;
     let added = 0, updated = 0, same = 0, bad = 0;
     rows.slice(hi+1).forEach(r => {
       const name = clean(r[iN],60); if (!name) return;
       const kmRaw = iK >= 0 ? String(r[iK] ?? "").trim() : "";
-      const km = kmRaw === "" ? null : numInput(kmRaw);
+      const km1 = kmRaw === "" ? null : numInput(kmRaw);
+      const km = km1 === null ? null : Math.round(km1*factor*10)/10;
       if (kmRaw !== "" && (km === null || km < 0 || km > 5000)){ bad++; }
       const ex = labs().find(l=>l.name.toLowerCase()===name.toLowerCase());
       const okKm = km !== null && km >= 0 && km <= 5000 ? km : null;
@@ -333,7 +337,7 @@
     });
     if (!added && !updated && !same){ xMsg("No he encontrado laboratorios en la primera hoja. Pon los nombres en una columna con el título \u00abLaboratorio\u00bb.", true); return; }
     data.started = true; persist(); renderAll();
-    xMsg(added+" añadidos"+(updated?", "+updated+" con km actualizados":"")+(same?", "+same+" ya estaban":"")+(bad?". "+bad+" km no se entendieron y se dejaron vacíos":"")+".");
+    xMsg(added+" añadidos"+(updated?", "+updated+" con km actualizados":"")+(same?", "+same+" ya estaban":"")+(bad?". "+bad+" km no se entendieron y se dejaron vacíos":"")+(factor===2?". Km de ida multiplicados por 2":"")+".");
   };
   $("labTpl").onclick = () => download(MiniXLSX.build("Laboratorios",[["Laboratorio","Km ida y vuelta"]],[36,18]), "plantilla-laboratorios.xlsx");
 
