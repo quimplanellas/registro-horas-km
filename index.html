@@ -149,14 +149,9 @@
     <div class="actions"><button type="button" class="primary" id="bkSave">Descargar copia</button></div>
   </div>
   <div class="card">
-    <b>Recuperar una copia</b>
-    <p class="note">Elige un archivo de copia (.json). Se añaden los días que no tengas; los que ya tienes no se duplican.</p>
-    <label class="filebtn" for="bkFile">Elegir copia…</label><input type="file" id="bkFile" accept=".json,application/json" hidden>
-  </div>
-  <div class="card">
-    <b>Importar del registro antiguo</b>
-    <p class="note">Si usabas "Registro de laboratorios", exporta allí cada mes (menú → Exportar a Excel, archivo .csv) e impórtalos aquí. Se crean los laboratorios que falten.</p>
-    <label class="filebtn" for="csvFile">Elegir archivos .csv…</label><input type="file" id="csvFile" accept=".csv,text/csv" multiple hidden>
+    <b>Recuperar o importar datos</b>
+    <p class="note">Elige una copia de esta app (.json, también la que crea el botón «Pasar a la app nueva» del registro antiguo) o los .csv que exportaba el registro antiguo. Se añaden los días que no tengas; los que ya tienes no se duplican.</p>
+    <label class="filebtn" for="bkFile">Elegir archivo…</label><input type="file" id="bkFile" accept=".json,.csv,application/json,text/csv" multiple hidden>
   </div>
   <div class="msg ok" id="bkMsg" role="status"></div>
   <div class="card">

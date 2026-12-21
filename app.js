@@ -1,7 +1,7 @@
 /* Registro de horas y km · todo se guarda en localStorage de este navegador; nada sale del dispositivo. */
 "use strict";
 {
-  const VERSION = "2.1.0";
+  const VERSION = "2.1.1";
   const KEY = "rhk-data-v1";
   const $ = id => document.getElementById(id);
   const MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -431,19 +431,13 @@
     list.forEach(e => { const old = byId.get(e.id); if (!old){ byId.set(e.id,e); added++; } else if (String(e.updatedAt) > String(old.updatedAt)){ byId.set(e.id,e); updated++; } });
     data.entries = [...byId.values()]; return { added, updated };
   }
-  $("bkFile").onchange = async ev => {
-    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-    try {
-      if (f.size > 20e6) throw new Error("grande");
-      const d = JSON.parse(await f.text());
-      if (!d || d.app !== "registro-horas-km" || !Array.isArray(d.entries)) throw new Error("formato");
-      (d.labs||[]).forEach(l => { if (l && l.name){ const km = l.km === undefined || l.km === null ? null : Number(l.km); const ex = labs().find(x=>x.name.toLowerCase()===clean(l.name,60).toLowerCase()); if (!ex) addLab(l.name, isFinite(km)?km:null); else if (myKm(ex)===null && km!==null && isFinite(km)) ex.km = km; } });
-      const r = mergeEntries(d.entries.map(sanitizeEntry).filter(Boolean));
-      data.started = true; persist(); renderAll(); renderOnboard();
-      bkMsg("Copia recuperada: "+r.added+" visitas nuevas"+(r.updated?", "+r.updated+" actualizadas":"")+".");
-    } catch(e){ bkMsg("Ese archivo no es una copia válida de esta app.", true); }
-  };
-
+  async function restoreJSON(f){
+    if (f.size > 20e6) throw new Error("grande");
+    const d = JSON.parse(await f.text());
+    if (!d || d.app !== "registro-horas-km" || !Array.isArray(d.entries)) throw new Error("formato");
+    (d.labs||[]).forEach(l => { if (l && l.name){ const km = l.km === undefined || l.km === null ? null : Number(l.km); const ex = labs().find(x=>x.name.toLowerCase()===clean(l.name,60).toLowerCase()); if (!ex) addLab(l.name, isFinite(km)?km:null); else if (myKm(ex)===null && km!==null && isFinite(km)) ex.km = km; } });
+    return mergeEntries(d.entries.map(sanitizeEntry).filter(Boolean));
+  }
   /* importar CSV del registro antiguo (separador ;, fechas dd/mm/aaaa, decimales con coma) */
   function parseCSV(text, sep){
     const rows = []; let row = [], f = "", q = false;
@@ -478,15 +472,18 @@
     });
     return out;
   }
-  $("csvFile").onchange = async ev => {
+  $("bkFile").onchange = async ev => {
     const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
-    let total = { added:0, updated:0 }, bad = 0;
+    let added = 0, updated = 0, bad = 0;
     for (const f of files){
-      try { if (f.size > 5e6) throw 0; const r = mergeEntries(importOldCSV(await f.text())); total.added += r.added; }
-      catch(e){ bad++; }
+      try {
+        if (/\.json$/i.test(f.name) || f.type === "application/json"){ const r = await restoreJSON(f); added += r.added; updated += r.updated; }
+        else if (/\.csv$/i.test(f.name)){ if (f.size > 5e6) throw 0; added += mergeEntries(importOldCSV(await f.text())).added; }
+        else throw 0;
+      } catch(e){ bad++; }
     }
-    data.started = true; persist(); renderAll(); renderOnboard();
-    bkMsg(total.added+" visitas importadas"+(bad?" · "+bad+" archivo(s) no se pudieron leer":"")+". Si importas el mismo archivo dos veces, no se duplica.", bad && !total.added);
+    if (added || updated){ data.started = true; persist(); renderAll(); renderOnboard(); }
+    bkMsg((added||updated||!bad ? added+" visitas nuevas"+(updated?", "+updated+" actualizadas":"")+" · "+labs().length+" laboratorios" : "")+(bad?(added||updated?" · ":"")+bad+" archivo(s) no válidos: elige una copia .json de esta app o un .csv del registro antiguo":"")+".", bad && !added && !updated);
   };
   $("wipe").onclick = () => {
     const b = $("wipe"); if (!b.dataset.c){ b.dataset.c = "1"; b.textContent = "Toca otra vez: se borra todo"; setTimeout(()=>{ b.dataset.c=""; b.textContent="Borrar todos mis datos"; },4000); return; }
