@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Registro de horas y km</title>
+<meta name="description" content="Apunta horas y kilómetros de tus visitas en tres toques. Los datos se quedan en tu móvil.">
+<meta name="theme-color" content="#0e6b6b">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== pantalla principal ===== -->
+<div class="main" id="main">
+  <div class="top">
+    <button class="iconbtn" id="menuBtn" aria-label="Abrir menú"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
+    <button class="datebtn" id="dateBtn"><b id="dateTxt">Hoy</b><span id="dateSub">Toca para cambiar la fecha</span></button>
+    <div class="monthkm"><b id="topKm">0 km</b><span id="topMonth"></span></div>
+  </div>
+
+  <div class="warn" id="warn" hidden></div>
+
+  <div class="block">
+    <div class="lbl">1 · Laboratorio</div>
+    <div class="grid g3" id="labGrid"></div>
+  </div>
+  <div class="block">
+    <div class="lbl">2 · Horas de viaje</div>
+    <div class="grid g4" id="travelGrid"></div>
+  </div>
+  <div class="block">
+    <div class="lbl">3 · Horas en el laboratorio</div>
+    <div class="grid g6" id="workGrid"></div>
+  </div>
+
+  <div class="status hint" id="status" role="status">Toca un laboratorio</div>
+</div>
+
+<!-- ===== menú lateral ===== -->
+<div class="scrim" id="scrim" hidden></div>
+<nav class="drawer" id="drawer" aria-label="Menú" hidden>
+  <div class="drawer-h"><b>Registro de horas y km</b><button class="iconbtn ghost" id="closeMenu" aria-label="Cerrar menú"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+  <div class="col8">
+    <div class="lbl" id="drMonth"></div>
+    <div class="stats">
+      <div class="stat km"><span>Km</span><b id="drKm">0</b></div>
+      <div class="stat"><span>Días</span><b id="drDays">0</b></div>
+      <div class="stat"><span>Horas lab</span><b id="drWork">0</b></div>
+      <div class="stat"><span>Horas viaje</span><b id="drTravel">0</b></div>
+    </div>
+  </div>
+  <div class="menu">
+    <button class="mi" data-open="days"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="t"><b>Días apuntados</b><span>Ver, corregir o borrar</span></span><span class="ch" aria-hidden="true">›</span></button>
+    <button class="mi" data-open="labs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="t"><b>Mis laboratorios y km</b><span>Añadir, quitar o cambiar km</span></span><span class="ch" aria-hidden="true">›</span></button>
+    <button class="mi" data-open="months"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="t"><b>Meses anteriores</b><span>Totales de km y horas por mes</span></span><span class="ch" aria-hidden="true">›</span></button>
+    <button class="mi" data-open="export"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span class="t"><b>Exportar a Excel</b><span>Un mes o un periodo</span></span><span class="ch" aria-hidden="true">›</span></button>
+    <button class="mi" data-open="backup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM8 7V4h8v3M9 13h6"/></svg><span class="t"><b>Copia de seguridad</b><span id="backupSub">Guardar o recuperar tus datos</span></span><span class="ch" aria-hidden="true">›</span></button>
+    <button class="mi" data-open="about"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="t"><b>Privacidad y ayuda</b><span>Dónde están tus datos</span></span><span class="ch" aria-hidden="true">›</span></button>
+  </div>
+  <p class="note push">Tus datos se guardan solo en este dispositivo.</p>
+</nav>
+
+<!-- ===== paneles ===== -->
+<section class="panel" id="p-days" hidden><div class="panel-in">
+  <div class="panel-h"><button class="iconbtn ghost" data-back aria-label="Volver">‹</button><h2>Días apuntados</h2><button class="ghost" id="exportDays">Excel</button></div>
+  <div class="monthnav"><button class="ghost" id="prevM" aria-label="Mes anterior">◀</button><strong id="dMonth"></strong><button class="ghost" id="nextM" aria-label="Mes siguiente">▶</button></div>
+  <div class="stats s4">
+    <div class="stat km"><span>Km</span><b id="dKm">0</b></div>
+    <div class="stat"><span>Horas lab</span><b id="dWork">0</b></div>
+    <div class="stat"><span>Horas viaje</span><b id="dTravel">0</b></div>
+    <div class="stat"><span>Días</span><b id="dDays">0</b></div>
+  </div>
+  <ul class="log" id="log"></ul>
+  <p class="note">Toca un día para corregirlo, añadir una nota o borrarlo.</p>
+</div></section>
+
+<section class="panel" id="p-edit" hidden><div class="panel-in">
+  <div class="panel-h"><button class="iconbtn ghost" data-back aria-label="Volver">‹</button><h2>Editar día</h2></div>
+  <form class="card" id="editForm" autocomplete="off">
+    <div class="row2">
+      <label class="f" for="eDate">Fecha<input type="date" id="eDate" required></label>
+      <label class="f" for="eLab">Laboratorio<select id="eLab"></select></label>
+    </div>
+    <div class="row2">
+      <label class="f" for="eKm">Km ida y vuelta<input type="text" id="eKm" inputmode="decimal" class="num"></label>
+      <label class="f" for="eTravel">Horas de viaje<input type="text" id="eTravel" inputmode="decimal" class="num"></label>
+      <label class="f" for="eWork">Horas en el lab<input type="text" id="eWork" inputmode="decimal" class="num"></label>
+    </div>
+    <label class="f" for="eNote">Nota (opcional)<textarea id="eNote" maxlength="500" placeholder="Por ejemplo: desvío por obras"></textarea></label>
+    <p class="note">No escribas datos de pacientes ni de personas en la nota.</p>
+    <div class="actions">
+      <button type="submit" class="primary" id="eSave">Guardar cambios</button>
+      <button type="button" class="danger" id="eDel">Borrar</button>
+    </div>
+    <div class="msg" id="eMsg" role="alert"></div>
+  </form>
+</div></section>
+
+<section class="panel" id="p-labs" hidden><div class="panel-in">
+  <div class="panel-h"><button class="iconbtn ghost" data-back aria-label="Volver">‹</button><h2>Mis laboratorios y km</h2></div>
+  <p class="note">Km de ida y vuelta desde tu casa. Cambia un valor y se guarda al salir del campo. Los días ya apuntados no cambian.</p>
+  <form class="addlab" id="addLab">
+    <input id="newLabName" maxlength="60" placeholder="Nuevo laboratorio" aria-label="Nombre del laboratorio" required>
+    <input id="newLabKm" type="text" inputmode="decimal" placeholder="Km" aria-label="Km ida y vuelta" class="num">
+    <button type="submit" class="primary">Añadir</button>
+  </form>
+  <div id="labsTable"></div>
+  <div class="msg" id="lMsg" role="alert"></div>
+</div></section>
+
+<section class="panel" id="p-months" hidden><div class="panel-in">
+  <div class="panel-h"><button class="iconbtn ghost" data-back aria-label="Volver">‹</button><h2>Meses anteriores</h2></div>
+  <div id="monthsList"></div>
+  <p class="note">Toca un mes para ver sus días.</p>
+</div></section>
+
+<section class="panel" id="p-export" hidden><div class="panel-in">
+  <div class="panel-h"><button class="iconbtn ghost" data-back aria-label="Volver">‹</button><h2>Exportar a Excel</h2></div>
+  <div class="card">
+    <div class="chips" id="exQuick"></div>
+    <div class="row2">
+      <label class="f" for="exFrom">Desde<input type="date" id="exFrom"></label>
+      <label class="f" for="exTo">Hasta<input type="date" id="exTo"></label>
+    </div>
+    <p class="note" id="exInfo"></p>
+    <div class="actions"><button type="button" class="primary" id="exGo">Descargar Excel</button></div>
+    <div class="msg" id="exMsg" role="alert"></div>
+  </div>
+  <p class="note">El archivo .xlsx tiene una fila por visita (fecha en formato dd/mm/aaaa) y una fila de totales. Se abre con Excel, LibreOffice o Numbers.</p>
+</div></section>
+
+<section class="panel" id="p-backup" hidden><div class="panel-in">
+  <div class="panel-h"><button class="iconbtn ghost" data-back aria-label="Volver">‹</button><h2>Copia de seguridad</h2></div>
+  <div class="card">
+    <b>Guardar una copia</b>
+    <p class="note">Tus datos solo están en este navegador. Si cambias de móvil o borras los datos del navegador, se pierden. Guarda una copia cada mes en un sitio tuyo.</p>
+    <p class="note" id="lastBackup"></p>
+    <div class="actions"><button type="button" class="primary" id="bkSave">Descargar copia</button></div>
+  </div>
+  <div class="card">
+    <b>Recuperar una copia</b>
+    <p class="note">Elige un archivo de copia (.json). Se añaden los días que no tengas; los que ya tienes no se duplican.</p>
+    <label class="filebtn" for="bkFile">Elegir copia…</label><input type="file" id="bkFile" accept=".json,application/json" hidden>
+  </div>
+  <div class="card">
+    <b>Importar del registro antiguo</b>
+    <p class="note">Si usabas "Registro de laboratorios", exporta allí cada mes (menú → Exportar a Excel, archivo .csv) e impórtalos aquí. Se crean los laboratorios que falten.</p>
+    <label class="filebtn" for="csvFile">Elegir archivos .csv…</label><input type="file" id="csvFile" accept=".csv,text/csv" multiple hidden>
+  </div>
+  <div class="msg ok" id="bkMsg" role="status"></div>
+  <div class="card">
+    <b>Borrar todo</b>
+    <p class="note">Elimina todos tus días y laboratorios de este dispositivo. No se puede deshacer.</p>
+    <div class="actions"><button type="button" class="danger" id="wipe">Borrar todos mis datos</button></div>
+  </div>
+</div></section>
+
+<section class="panel" id="p-about" hidden><div class="panel-in">
+  <div class="panel-h"><button class="iconbtn ghost" data-back aria-label="Volver">‹</button><h2>Privacidad y ayuda</h2></div>
+  <div class="card prose">
+    <b>Dónde están tus datos</b>
+    <p>Todo lo que apuntas se guarda solo en el almacenamiento de este navegador, en este dispositivo. La app no tiene servidor, cuentas, cookies ni analítica, y no envía nada a internet. Nadie más, tampoco quien la ha hecho, puede ver tus datos.</p>
+    <p>Por eso mismo, si borras los datos del navegador o cambias de móvil, se pierden: usa <b>Copia de seguridad</b>.</p>
+    <b>Instalarla en el móvil</b>
+    <p>Android (Chrome): menú ⋮ → <i>Instalar aplicación</i> o <i>Añadir a pantalla de inicio</i>.<br>iPhone (Safari): botón Compartir → <i>Añadir a pantalla de inicio</i>. En iPhone, ábrela siempre desde ese icono: Safari puede borrar los datos de webs que no visitas en varias semanas.</p>
+    <p>Una vez abierta, funciona sin conexión.</p>
+    <b>Uso</b>
+    <p>Es una herramienta personal de apoyo. El Excel te ayuda a rellenar el sistema oficial de tu empresa; no lo sustituye. No apuntes datos de pacientes ni de otras personas.</p>
+    <p class="note" id="storageInfo"></p>
+    <p class="note">Versión <span id="ver"></span> · código abierto en GitHub.</p>
+  </div>
+</div></section>
+
+<section class="panel" id="p-onboard" hidden><div class="panel-in">
+  <div class="panel-h"><h2>Bienvenido</h2></div>
+  <div class="card prose">
+    <p>Apunta cada visita en tres toques: laboratorio, horas de viaje y horas en el laboratorio. Los km salen solos de tu lista.</p>
+    <p><b>Tus datos se quedan en este dispositivo.</b> No hay cuentas ni servidor.</p>
+    <p>Empieza añadiendo tus laboratorios con los km de ida y vuelta desde casa.</p>
+    <div class="actions"><button type="button" class="primary" id="obLabs">Añadir mis laboratorios</button></div>
+    <button type="button" class="ghost left" id="obImport">Vengo del registro antiguo: importar</button>
+  </div>
+</div></section>
+
+<!-- ===== hoja inferior ===== -->
+<div class="scrim s" id="sheetScrim" hidden></div>
+<form class="sheet" id="sheet" hidden autocomplete="off">
+  <h3 id="sheetTitle"></h3>
+  <div id="sheetBody" class="col10"></div>
+  <div class="actions"><button type="submit" class="primary" id="sheetOk">OK</button><button type="button" id="sheetCancel">Cancelar</button></div>
+</form>
+
+<script src="xlsx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
