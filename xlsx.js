@@ -108,5 +108,75 @@
     return zip(Object.entries(files).map(([n, s]) => ({ name: n, data: enc.encode(s) })));
   }
 
-  global.MiniXLSX = { build, crc32 };
+
+  /* ---------- lectura de .xlsx (primera hoja) ---------- */
+  const MAX_FILE = 5e6, MAX_PART = 20e6, MAX_ROWS = 1000;
+  async function unzip(buf){
+    const v = new DataView(buf), u8 = new Uint8Array(buf);
+    if (buf.byteLength < 22 || v.getUint32(0,true) !== 0x04034b50) throw new Error("nozip");
+    let eocd = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i,true) === 0x06054b50){ eocd = i; break; }
+    if (eocd < 0) throw new Error("nozip");
+    const count = v.getUint16(eocd+10,true); let p = v.getUint32(eocd+16,true);
+    const dec = new TextDecoder(), entries = {};
+    for (let n = 0; n < count && n < 2000; n++){
+      if (v.getUint32(p,true) !== 0x02014b50) throw new Error("nozip");
+      const method = v.getUint16(p+10,true), csize = v.getUint32(p+20,true), usize = v.getUint32(p+24,true);
+      const nl = v.getUint16(p+28,true), xl = v.getUint16(p+30,true), cl = v.getUint16(p+32,true), off = v.getUint32(p+42,true);
+      entries[dec.decode(u8.subarray(p+46,p+46+nl))] = { method, csize, usize, off };
+      p += 46+nl+xl+cl;
+    }
+    async function read(name){
+      const e = entries[name]; if (!e) return null;
+      if (e.usize > MAX_PART) throw new Error("grande");
+      const start = e.off + 30 + v.getUint16(e.off+26,true) + v.getUint16(e.off+28,true);
+      const raw = u8.subarray(start, start + e.csize);
+      if (e.method === 0) return dec.decode(raw);
+      if (e.method !== 8 || typeof DecompressionStream === "undefined") throw new Error("metodo");
+      const out = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+      if (out.byteLength > MAX_PART) throw new Error("grande");
+      return dec.decode(out);
+    }
+    return { has: n => n in entries, read };
+  }
+  const colIndex = ref => { const m = /^([A-Z]+)/.exec(ref||""); if (!m) return -1; let n = 0; for (const c of m[1]) n = n*26 + c.charCodeAt(0)-64; return n-1; };
+  // Devuelve las filas de la primera hoja como arrays de texto.
+  async function readFirstSheet(file){
+    if (!/\.xlsx$/i.test(file.name)) throw new Error("extension");
+    if (file.size > MAX_FILE) throw new Error("grande");
+    const z = await unzip(await file.arrayBuffer());
+    if (!z.has("[Content_Types].xml") || !z.has("xl/workbook.xml")) throw new Error("noxlsx");
+    const P = new DOMParser(), xml = s => { const d = P.parseFromString(s, "application/xml"); if (d.getElementsByTagName("parsererror").length) throw new Error("noxlsx"); return d; };
+    const byTag = (d,t) => [...d.getElementsByTagNameNS("*", t)];
+    // primera hoja según el libro
+    let sheetPath = "xl/worksheets/sheet1.xml";
+    const wb = xml(await z.read("xl/workbook.xml")), first = byTag(wb,"sheet")[0];
+    const relsTxt = await z.read("xl/_rels/workbook.xml.rels");
+    if (first && relsTxt){
+      const rid = first.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id") || first.getAttribute("r:id");
+      const rel = byTag(xml(relsTxt),"Relationship").find(r => r.getAttribute("Id") === rid);
+      if (rel){ const t = rel.getAttribute("Target"); sheetPath = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//,""); }
+    }
+    const shared = [];
+    const ssTxt = await z.read("xl/sharedStrings.xml");
+    if (ssTxt) byTag(xml(ssTxt),"si").forEach(si => shared.push(byTag(si,"t").map(t => t.textContent).join("")));
+    const sheetTxt = await z.read(sheetPath); if (!sheetTxt) throw new Error("noxlsx");
+    const rows = [];
+    byTag(xml(sheetTxt),"row").slice(0, MAX_ROWS+1).forEach(r => {
+      const row = [];
+      byTag(r,"c").forEach((c,i) => {
+        const ci = c.getAttribute("r") ? colIndex(c.getAttribute("r")) : i; if (ci < 0 || ci > 50) return;
+        const t = c.getAttribute("t"), vEl = byTag(c,"v")[0];
+        let val = "";
+        if (t === "s") val = shared[Number(vEl && vEl.textContent)] ?? "";
+        else if (t === "inlineStr") val = byTag(c,"t").map(x => x.textContent).join("");
+        else val = vEl ? vEl.textContent : "";
+        row[ci] = val;
+      });
+      rows.push(Array.from(row, x => x ?? ""));
+    });
+    return rows;
+  }
+
+  global.MiniXLSX = { build, crc32, readFirstSheet };
 })(typeof window !== "undefined" ? window : globalThis);

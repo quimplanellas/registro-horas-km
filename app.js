@@ -1,7 +1,7 @@
 /* Registro de horas y km · todo se guarda en localStorage de este navegador; nada sale del dispositivo. */
 "use strict";
 {
-  const VERSION = "2.0.0";
+  const VERSION = "2.1.0";
   const KEY = "rhk-data-v1";
   const $ = id => document.getElementById(id);
   const MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -302,6 +302,41 @@
     $("newLabName").value = ""; $("newLabKm").value = ""; $("lMsg").textContent = ""; renderAll(); $("newLabName").focus();
   });
 
+  /* importar laboratorios desde Excel */
+  function xMsg(t,err){ const m = $("xMsg"); m.className = "msg"+(err?"":" ok"); m.textContent = t; }
+  $("labXlsx").onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    let rows;
+    try { rows = await MiniXLSX.readFirstSheet(f); }
+    catch(e){
+      const why = { extension:"Solo se admiten archivos Excel (.xlsx). Si es un .xls o .csv, ábrelo en Excel y guárdalo como .xlsx.",
+        nozip:"Ese archivo no es un Excel válido (.xlsx).", noxlsx:"Ese archivo no es un Excel válido (.xlsx).",
+        grande:"El archivo es demasiado grande.", metodo:"Este navegador no puede leer el Excel. Actualízalo e inténtalo de nuevo." }[e && e.message];
+      xMsg(why || "No se pudo leer el Excel.", true); return;
+    }
+    const isName = h => /^(nombre del |nom del )?(laboratori[oa]?s?|nombre|centro|cliente|destino|hospital)\b/i.test(String(h).trim());
+    const isKm = h => /^(km|kil[oó]metros?)\b/i.test(String(h).trim());
+    let hi = rows.findIndex(r => r.some(isName));
+    let iN = 0, iK = 1;
+    if (hi >= 0){ iN = rows[hi].findIndex(isName); iK = rows[hi].findIndex(isKm); }
+    let added = 0, updated = 0, same = 0, bad = 0;
+    rows.slice(hi+1).forEach(r => {
+      const name = clean(r[iN],60); if (!name) return;
+      const kmRaw = iK >= 0 ? String(r[iK] ?? "").trim() : "";
+      const km = kmRaw === "" ? null : numInput(kmRaw);
+      if (kmRaw !== "" && (km === null || km < 0 || km > 5000)){ bad++; }
+      const ex = labs().find(l=>l.name.toLowerCase()===name.toLowerCase());
+      const okKm = km !== null && km >= 0 && km <= 5000 ? km : null;
+      if (!ex){ addLab(name, okKm); added++; }
+      else if (okKm !== null && myKm(ex) !== okKm){ ex.km = okKm; updated++; }
+      else same++;
+    });
+    if (!added && !updated && !same){ xMsg("No he encontrado laboratorios en la primera hoja. Pon los nombres en una columna con el título \u00abLaboratorio\u00bb.", true); return; }
+    data.started = true; persist(); renderAll();
+    xMsg(added+" añadidos"+(updated?", "+updated+" con km actualizados":"")+(same?", "+same+" ya estaban":"")+(bad?". "+bad+" km no se entendieron y se dejaron vacíos":"")+".");
+  };
+  $("labTpl").onclick = () => download(MiniXLSX.build("Laboratorios",[["Laboratorio","Km ida y vuelta"]],[36,18]), "plantilla-laboratorios.xlsx");
+
   /* ---------- editar ---------- */
   function openEdit(e){
     editingId = e.id;
@@ -470,6 +505,7 @@
     $("p-onboard").hidden = !show;
   }
   $("obLabs").onclick = () => { data.started = true; persist(); $("p-onboard").hidden = true; openPanel("labs"); };
+  $("obXlsx").onclick = () => { data.started = true; persist(); $("p-onboard").hidden = true; openPanel("labs"); $("labXlsx").click(); };
   $("obImport").onclick = () => { data.started = true; persist(); $("p-onboard").hidden = true; openPanel("backup"); };
 
   function renderAll(){ renderMain(); renderPanels(); }

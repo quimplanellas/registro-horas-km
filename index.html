@@ -109,8 +109,14 @@
     <input id="newLabKm" type="text" inputmode="decimal" placeholder="Km" aria-label="Km ida y vuelta" class="num">
     <button type="submit" class="primary">Añadir</button>
   </form>
-  <div id="labsTable"></div>
   <div class="msg" id="lMsg" role="alert"></div>
+  <div class="card">
+    <b>Importar desde Excel</b>
+    <p class="note">Un archivo .xlsx con una columna <i>Laboratorio</i> y, si quieres, otra <i>Km</i> (ida y vuelta). Se añaden los que no tengas; si el archivo trae km, se actualizan.</p>
+    <div class="actions"><label class="filebtn" for="labXlsx">Elegir Excel…</label><input type="file" id="labXlsx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><button type="button" class="ghost" id="labTpl">Descargar plantilla</button></div>
+    <div class="msg" id="xMsg" role="status"></div>
+  </div>
+  <div id="labsTable"></div>
 </div></section>
 
 <section class="panel" id="p-months" hidden><div class="panel-in">
@@ -167,7 +173,8 @@
     <p>Todo lo que apuntas se guarda solo en el almacenamiento de este navegador, en este dispositivo. La app no tiene servidor, cuentas, cookies ni analítica, y no envía nada a internet. Nadie más, tampoco quien la ha hecho, puede ver tus datos.</p>
     <p>Por eso mismo, si borras los datos del navegador o cambias de móvil, se pierden: usa <b>Copia de seguridad</b>.</p>
     <b>Instalarla en el móvil</b>
-    <p>Android (Chrome): menú ⋮ → <i>Instalar aplicación</i> o <i>Añadir a pantalla de inicio</i>.<br>iPhone (Safari): botón Compartir → <i>Añadir a pantalla de inicio</i>. En iPhone, ábrela siempre desde ese icono: Safari puede borrar los datos de webs que no visitas en varias semanas.</p>
+    <p>Android (Chrome): menú ⋮ → <i>Instalar aplicación</i> o <i>Añadir a pantalla de inicio</i>.<br>iPhone (Safari): botón Compartir → <i>Añadir a pantalla de inicio</i>.</p>
+    <p><b>En iPhone, usa siempre el icono.</b> La app instalada guarda sus datos aparte de Safari: lo que apuntes en uno no aparece en el otro. Además, Safari borra los datos de una web si no la abres en 7 días; la app instalada no.</p>
     <p>Una vez abierta, funciona sin conexión.</p>
     <b>Uso</b>
     <p>Es una herramienta personal de apoyo. El Excel te ayuda a rellenar el sistema oficial de tu empresa; no lo sustituye. No apuntes datos de pacientes ni de otras personas.</p>
@@ -183,6 +190,7 @@
     <p><b>Tus datos se quedan en este dispositivo.</b> No hay cuentas ni servidor.</p>
     <p>Empieza añadiendo tus laboratorios con los km de ida y vuelta desde casa.</p>
     <div class="actions"><button type="button" class="primary" id="obLabs">Añadir mis laboratorios</button></div>
+    <button type="button" class="ghost left" id="obXlsx">Tengo la lista en un Excel: importarla</button>
     <button type="button" class="ghost left" id="obImport">Vengo del registro antiguo: importar</button>
   </div>
 </div></section>
